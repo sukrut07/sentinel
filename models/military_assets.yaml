@@ -1,0 +1,65 @@
+# Military Asset Detection Dataset Configuration (YOLOv8 Format)
+# Designed for Defense Satellite Image Analysis (LAC, LoC, IOR monitoring)
+
+path: ./data/military_assets
+train: images/train
+val: images/val
+test: images/test
+
+# Number of classes
+nc: 52
+
+# Class Names
+names:
+  0: T-90_MBTX
+  1: Arjun_MK1A
+  2: T-72_Ajeya
+  3: Type_99_Tank
+  4: Type_15_Light_Tank
+  5: Su-30MKI_Flanker
+  6: Rafale_DH
+  7: HAL_Tejas_MK1
+  8: J-20_Mighty_Dragon
+  9: Chengdu_J-10C
+  10: Mig-29K
+  11: Predator_MQ-9B_Drone
+  12: Wing_Loong_II_UAV
+  13: Rustom-2_TAPAS
+  14: INS_Vikramaditya_Carrier
+  15: INS_Vikrant_R11
+  16: INS_Arihant_SSBN
+  17: Type_055_Destroyer
+  18: Type_054A_Frigate
+  19: BrahMos_TEL_Launcher
+  20: Agni-V_Transporter
+  21: S-400_Triumf_SAM
+  22: HQ-9_Surface_Air_Missile
+  23: Shaheen-III_Missile
+  24: M777_Ultra_Light_Howitzer
+  25: K9_Vajra-T_Artillery
+  26: Pinaka_Multi_Barrel_Rocket
+  27: PLZ-05_Self_Propelled_Artillery
+  28: Armored_Personnel_Carrier
+  29: BMP-2_Sarath
+  30: Military_Supply_Truck_Convoy
+  31: Infantry_Troop_Cluster
+  32: Tactical_Command_Bunker
+  33: Hardened_Aircraft_Shelter
+  34: Airbase_Runway_Section
+  35: Early_Warning_Radar_Dish
+  36: JY-27_Anti_Stealth_Radar
+  37: Fuel_Storage_Depot
+  38: Ammunition_Dump
+  39: Helicopter_Pad
+  40: Z-20_Utility_Helicopter
+  41: AH-64E_Apache_Attack_Heli
+  42: CH-47F_Chinook
+  43: Naval_Dockyard_Berth
+  44: Submarine_Pen
+  45: Surface_Surface_Missile_Silo
+  46: Trench_Fortification
+  47: Surface_Wave_Radar
+  48: Field_Hospital_Tent
+  49: Pontoon_Bridge_Assembly
+  50: Mobile_Jammer_Vehicle
+  51: Camouflaged_Net_Structure

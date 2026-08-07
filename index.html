@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SENTINEL — Satellite Image Analysis for Military Asset Detection</title>
+  
+  <!-- Modern Typography: Google Fonts (Orbitron, Inter, JetBrains Mono) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Orbitron:wght@500;700;900&display=swap" rel="stylesheet">
+  
+  <!-- FontAwesome Icons & Leaflet CSS -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="tactical-hud">
+
+  <!-- Top Tactical Command Bar -->
+  <header class="command-header">
+    <div class="header-left">
+      <div class="logo-container">
+        <i class="fa-solid fa-satellite-dish pulse-icon"></i>
+        <div class="brand-title">
+          <h1>SENTINEL <span class="badge-tag">DEFENSE CV v2.5</span></h1>
+          <p class="subtitle">AUTOMATED MILITARY ASSET DETECTION & TIME-SERIES THREAT INTELLIGENCE</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="header-center">
+      <div class="status-indicator-box defcon-high" id="defconStatus">
+        <div class="status-dot"></div>
+        <span class="status-label">DEFENSE STATUS:</span>
+        <strong id="statusLevel">DEFCON 2 — HIGH THREAT LEVEL</strong>
+      </div>
+    </div>
+
+    <div class="header-right">
+      <div class="sensor-selector">
+        <label><i class="fa-solid fa-satellite"></i> SATELLITE SENSOR:</label>
+        <select id="satelliteSensorSelect">
+          <option value="worldview3">WorldView-3 (0.3m Ultra High-Res)</option>
+          <option value="sentinel2" selected>Sentinel-2 (10m Multispectral)</option>
+          <option value="planetscope">PlanetScope (3m Daily Pass)</option>
+          <option value="drone">Defense Tactical UAV (0.1m Thermal/RGB)</option>
+        </select>
+      </div>
+
+      <button class="btn btn-alert" id="dispatchAlertBtn">
+        <i class="fa-solid fa-bell"></i> DISPATCH ALERT
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Grid Layout -->
+  <main class="dashboard-grid">
+
+    <!-- Left Controls & Filters Sidebar -->
+    <aside class="sidebar-panel left-panel">
+      
+      <!-- Sector Selection -->
+      <div class="hud-card">
+        <div class="card-header">
+          <h3><i class="fa-solid fa-map-location-dot"></i> BORDER STRATEGIC SECTOR</h3>
+        </div>
+        <div class="card-body">
+          <select id="sectorSelect" class="hud-select">
+            <option value="galwan" selected>Eastern Ladakh — Galwan Valley (LAC)</option>
+            <option value="loc_poonch">Line of Control (LoC) — Poonch Sector</option>
+            <option value="ior_dockyard">Indian Ocean Region (IOR) — Naval Station</option>
+            <option value="doklam">Doklam Plateau — Tri-Junction Sector</option>
+            <option value="sir_creek">Sir Creek Maritime Border</option>
+          </select>
+          <div class="coordinates-info">
+            <span><i class="fa-solid fa-location-crosshairs"></i> Bounding Box:</span>
+            <strong id="sectorCoords">34.450° N, 78.150° E — 34.300° N, 78.350° E</strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- Asset Filters -->
+      <div class="hud-card">
+        <div class="card-header">
+          <h3><i class="fa-solid fa-filter"></i> ASSET CATEGORY FILTER</h3>
+        </div>
+        <div class="card-body">
+          <div class="checkbox-group">
+            <label class="custom-checkbox">
+              <input type="checkbox" value="tanks" checked id="filterTanks">
+              <span class="checkmark"></span>
+              <span class="lbl-text"><i class="fa-solid fa-shield-halved"></i> Tanks & Heavy Armor (T-90, Arjun)</span>
+            </label>
+            <label class="custom-checkbox">
+              <input type="checkbox" value="aircraft" checked id="filterAircraft">
+              <span class="checkmark"></span>
+              <span class="lbl-text"><i class="fa-solid fa-plane"></i> Aviation (Su-30, Rafale, Drones)</span>
+            </label>
+            <label class="custom-checkbox">
+              <input type="checkbox" value="naval" checked id="filterNaval">
+              <span class="checkmark"></span>
+              <span class="lbl-text"><i class="fa-solid fa-ship"></i> Naval Warships & Submarines</span>
+            </label>
+            <label class="custom-checkbox">
+              <input type="checkbox" value="missiles" checked id="filterMissiles">
+              <span class="checkmark"></span>
+              <span class="lbl-text"><i class="fa-solid fa-jet-fighter-up"></i> Missile Launchers (S-400, BrahMos)</span>
+            </label>
+            <label class="custom-checkbox">
+              <input type="checkbox" value="troops" checked id="filterTroops">
+              <span class="checkmark"></span>
+              <span class="lbl-text"><i class="fa-solid fa-person-military-pointing"></i> Troop Clusters & Artillery</span>
+            </label>
+            <label class="custom-checkbox">
+              <input type="checkbox" value="infra" checked id="filterInfra">
+              <span class="checkmark"></span>
+              <span class="lbl-text"><i class="fa-solid fa-warehouse"></i> Bunkers & Airbase Infra</span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Confidence & Model Parameters -->
+      <div class="hud-card">
+        <div class="card-header">
+          <h3><i class="fa-solid fa-sliders"></i> CV INFERENCE THRESHOLDS</h3>
+        </div>
+        <div class="card-body">
+          <div class="slider-box">
+            <div class="slider-lbl">
+              <span>Confidence Threshold (IoU: 0.45)</span>
+              <strong id="confValueDisplay">50%</strong>
+            </div>
+            <input type="range" id="confSlider" min="20" max="95" value="50" step="5">
+          </div>
+
+          <div class="model-select-box">
+            <label>Detection Architecture:</label>
+            <select id="modelArchSelect" class="hud-select">
+              <option value="yolov8x" selected>YOLOv8x (Ultra-Accurate Small Objects)</option>
+              <option value="detectron2">Detectron2 (Mask R-CNN Segmentation)</option>
+              <option value="retinanet">RetinaNet (Sentinel 10m Small Targets)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Image Tile Upload -->
+      <div class="hud-card">
+        <div class="card-header">
+          <h3><i class="fa-solid fa-cloud-arrow-up"></i> LIVE SATELLITE RASTER UPLOAD</h3>
+        </div>
+        <div class="card-body">
+          <div class="upload-dropzone" id="dropZone">
+            <i class="fa-solid fa-file-image upload-icon"></i>
+            <p>Drag & Drop GeoTIFF / JPG / PNG Satellite Image</p>
+            <button class="btn btn-secondary" onclick="document.getElementById('fileInput').click()">
+              Browse Files
+            </button>
+            <input type="file" id="fileInput" accept="image/*" style="display:none;">
+          </div>
+        </div>
+      </div>
+
+    </aside>
+
+    <!-- Center Viewport & Maps -->
+    <section class="main-viewport">
+      
+      <!-- Toolbar Controls -->
+      <div class="viewport-toolbar">
+        <div class="tool-group">
+          <button class="btn-tool active" id="btnSpectralRGB" title="Visible RGB Spectrum">
+            <i class="fa-solid fa-eye"></i> RGB
+          </button>
+          <button class="btn-tool" id="btnSpectralNIR" title="Near-Infrared (NIR) Vegetation/Camouflage">
+            <i class="fa-solid fa-seedling"></i> NIR Band
+          </button>
+          <button class="btn-tool" id="btnSpectralThermal" title="Thermal Infrared Heat Signatures">
+            <i class="fa-solid fa-temperature-high"></i> Thermal IR
+          </button>
+          <button class="btn-tool" id="btnSpectralCloud" title="FMask Cloud Removal Filter">
+            <i class="fa-solid fa-cloud-sun"></i> FMask Clean
+          </button>
+        </div>
+
+        <div class="tool-group">
+          <button class="btn-tool" id="btnToggleChangeDetect" title="Multi-Temporal Change Detection Split">
+            <i class="fa-solid fa-code-compare"></i> Change Detection (T1 vs T2)
+          </button>
+          <button class="btn-tool" id="btnToggleHeatmap" title="Asset Density Heatmap Overlay">
+            <i class="fa-solid fa-fire"></i> Density Heatmap
+          </button>
+          <button class="btn-tool" id="btnToggleTracking" title="DeepSORT Trajectory Vectors">
+            <i class="fa-solid fa-route"></i> Movement Tracks
+          </button>
+        </div>
+
+        <div class="tool-group">
+          <button class="btn-tool" id="btnRunInference">
+            <i class="fa-solid fa-bolt"></i> RUN DETECTOR
+          </button>
+        </div>
+      </div>
+
+      <!-- Map & Canvas Viewing Box -->
+      <div class="map-container-wrapper">
+        
+        <!-- Primary Interactive Satellite Map -->
+        <div id="map" class="satellite-map"></div>
+
+        <!-- Overlay HUD Bounding Boxes Canvas -->
+        <canvas id="hudCanvas" class="hud-canvas-overlay"></canvas>
+
+        <!-- Temporal Change Split Comparison Slider (T1 vs T2) -->
+        <div class="change-slider-container" id="changeSliderContainer" style="display: none;">
+          <div class="slider-label-t1">T1: PRE (01 AUG 2026)</div>
+          <div class="slider-label-t2">T2: POST (08 AUG 2026) — 4 NEW DEPLOYMENTS DETECTED</div>
+          <input type="range" min="0" max="100" value="50" class="split-range-slider" id="splitRangeSlider">
+          <div class="split-divider" id="splitDivider"></div>
+        </div>
+
+        <!-- Floating HUD Overlay Widgets -->
+        <div class="map-hud-widget top-left-widget">
+          <div class="widget-row">
+            <span class="label">FPS:</span> <strong id="valFps">42.5</strong>
+          </div>
+          <div class="widget-row">
+            <span class="label">INFERENCE:</span> <strong id="valLatency">1.12s</strong>
+          </div>
+          <div class="widget-row">
+            <span class="label">GSd / RES:</span> <strong id="valResolution">0.5m / pixel</strong>
+          </div>
+        </div>
+
+        <!-- Heatmap Density Legend -->
+        <div class="map-hud-widget bottom-left-widget" id="heatmapLegend" style="display: none;">
+          <span class="legend-title">ASSET DENSITY HEATMAP</span>
+          <div class="heatmap-gradient"></div>
+          <div class="heatmap-labels">
+            <span>Low Concentration</span>
+            <span>High Cluster</span>
+          </div>
+        </div>
+
+      </div>
+
+    </section>
+
+    <!-- Right Defense Intelligence Sidebar -->
+    <aside class="sidebar-panel right-panel">
+
+      <!-- Threat Level Gauge -->
+      <div class="hud-card">
+        <div class="card-header">
+          <h3><i class="fa-solid fa-triangle-exclamation"></i> SECTOR THREAT MATRIX</h3>
+        </div>
+        <div class="card-body text-center">
+          <div class="threat-gauge-box">
+            <svg class="gauge-svg" viewBox="0 0 120 120">
+              <circle class="gauge-bg" cx="60" cy="60" r="50"></circle>
+              <circle class="gauge-progress" id="gaugeProgress" cx="60" cy="60" r="50" stroke-dasharray="314" stroke-dashoffset="60"></circle>
+            </svg>
+            <div class="gauge-text">
+              <span class="score-number" id="threatScoreVal">82.5</span>
+              <span class="score-max">/ 100</span>
+            </div>
+          </div>
+          <div class="threat-badge-container">
+            <span class="threat-level-badge badge-critical" id="threatBadge">CRITICAL THREAT</span>
+          </div>
+          <p class="threat-recommendation" id="threatRecommendation">
+            ALERT: 12 Hostile units detected near border. High-lethality armor & S-400 SAM missile launchers present. Counter-deployment advised.
+          </p>
+        </div>
+      </div>
+
+      <!-- Detected Asset Summary -->
+      <div class="hud-card">
+        <div class="card-header">
+          <h3><i class="fa-solid fa-list-check"></i> DETECTED ASSET BREAKDOWN</h3>
+          <span class="counter-badge" id="totalAssetCount">12 Targets</span>
+        </div>
+        <div class="card-body">
+          <div class="asset-list" id="assetListContainer">
+            <!-- Dynamic Asset Items Rendered Here -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Movement Tracking & Velocity Log -->
+      <div class="hud-card">
+        <div class="card-header">
+          <h3><i class="fa-solid fa-compass"></i> MOVEMENT & TRAJECTORY</h3>
+        </div>
+        <div class="card-body">
+          <div class="trajectory-table-container">
+            <table class="hud-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Asset</th>
+                  <th>Speed</th>
+                  <th>Heading</th>
+                </tr>
+              </thead>
+              <tbody id="trajectoryTableBody">
+                <tr>
+                  <td>#01</td>
+                  <td>T-90 MBT</td>
+                  <td>12 km/h</td>
+                  <td><span class="text-amber">94° E</span></td>
+                </tr>
+                <tr>
+                  <td>#02</td>
+                  <td>Su-30MKI</td>
+                  <td>680 km/h</td>
+                  <td><span class="text-cyan">182° S</span></td>
+                </tr>
+                <tr>
+                  <td>#03</td>
+                  <td>S-400 SAM</td>
+                  <td>0 km/h</td>
+                  <td><span>STATIC</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Real-Time Defense Alerts Log -->
+      <div class="hud-card">
+        <div class="card-header">
+          <h3><i class="fa-solid fa-clock-rotate-left"></i> THREAT LOG FEED</h3>
+        </div>
+        <div class="card-body">
+          <div class="alert-feed" id="alertFeed">
+            <div class="alert-feed-item alert-critical">
+              <span class="time">14:02:11 UTC</span>
+              <p><strong>[NEW DEPLOYMENT]</strong> 2x S-400 Missile Launchers identified at 34.372° N, 78.199° E.</p>
+            </div>
+            <div class="alert-feed-item alert-high">
+              <span class="time">13:45:00 UTC</span>
+              <p><strong>[MOVEMENT]</strong> Convoy of 5 Tanks moved 4.2km East towards LAC in past 12h.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Export & Reporting Tools -->
+      <div class="hud-card">
+        <div class="card-header">
+          <h3><i class="fa-solid fa-download"></i> EXPORT & REPORTING</h3>
+        </div>
+        <div class="card-body flex-row gap-8">
+          <button class="btn btn-secondary flex-1" id="exportGeoJsonBtn">
+            <i class="fa-solid fa-file-code"></i> GeoJSON
+          </button>
+          <button class="btn btn-secondary flex-1" id="exportPdfBtn">
+            <i class="fa-solid fa-file-pdf"></i> PDF Briefing
+          </button>
+        </div>
+      </div>
+
+    </aside>
+
+  </main>
+
+  <!-- Leaflet JS & Custom App Script -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

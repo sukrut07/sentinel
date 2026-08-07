@@ -1,0 +1,17 @@
+# Sentinel — Defense Satellite Image Analysis System Dependencies
+
+ultralytics>=8.0.0
+torch>=2.0.0
+torchvision>=0.15.0
+opencv-python>=4.5.5
+fastapi>=0.95.0
+uvicorn>=0.20.0
+numpy>=1.21.0
+rasterio>=1.2.0
+geopandas>=0.10.0
+shapely>=1.8.0
+pyproj>=3.0.0
+folium>=0.12.0
+scikit-learn>=1.0.0
+pillow>=9.0.0
+python-multipart>=0.0.6
