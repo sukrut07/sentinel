@@ -1,6 +1,3 @@
-<<<<<<< HEAD
-# sentinel
-=======
 # 🛰️ SENTINEL — Satellite Image Analysis for Military Asset Detection
 > **Defense-Grade Multi-Stage Computer Vision & Geospatial Intelligence Platform**
 
